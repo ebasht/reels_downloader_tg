@@ -22,6 +22,11 @@ type ListingFetcher interface {
 	FetchListing(ctx context.Context, link domain.Link) (*domain.Listing, error)
 }
 
+type ShareResolver interface {
+	// Resolve follows a share URL to the reel or post it points at.
+	Resolve(ctx context.Context, shareURL string) (domain.Link, error)
+}
+
 type DownloadRepository interface {
 	// SaveDownload stores the link and increments the chat's counter for its type.
 	SaveDownload(ctx context.Context, d domain.Download) error
@@ -31,16 +36,40 @@ type MediaService struct {
 	reels     ReelDownloader
 	posts     PostFetcher
 	listings  ListingFetcher
+	shares    ShareResolver
 	downloads DownloadRepository
 }
 
-func NewMediaService(reels ReelDownloader, posts PostFetcher, listings ListingFetcher, downloads DownloadRepository) *MediaService {
-	return &MediaService{reels: reels, posts: posts, listings: listings, downloads: downloads}
+func NewMediaService(reels ReelDownloader, posts PostFetcher, listings ListingFetcher, shares ShareResolver, downloads DownloadRepository) *MediaService {
+	return &MediaService{reels: reels, posts: posts, listings: listings, shares: shares, downloads: downloads}
+}
+
+// Resolve turns a share link into the reel or post it points at.
+// Other links are returned unchanged.
+func (s *MediaService) Resolve(ctx context.Context, link domain.Link) (domain.Link, error) {
+	if link.Kind != domain.LinkShare {
+		return link, nil
+	}
+	if s.shares == nil {
+		return domain.Link{}, fmt.Errorf("resolve share %s: no resolver", link.URL)
+	}
+	resolved, err := s.shares.Resolve(ctx, link.URL)
+	if err != nil {
+		return domain.Link{}, err
+	}
+	if resolved.Kind != domain.LinkReel && resolved.Kind != domain.LinkPost {
+		return domain.Link{}, fmt.Errorf("resolve share %s: got %s", link.URL, resolved.URL)
+	}
+	return resolved, nil
 }
 
 // Fetch downloads the media behind link. The caller must call Media.Release
 // as soon as the media is sent.
 func (s *MediaService) Fetch(ctx context.Context, link domain.Link) (domain.Media, error) {
+	link, err := s.Resolve(ctx, link)
+	if err != nil {
+		return domain.Media{}, err
+	}
 	switch link.Kind {
 	case domain.LinkReel:
 		return s.fetchVideo(ctx, link.URL)

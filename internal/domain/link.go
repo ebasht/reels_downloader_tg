@@ -14,6 +14,8 @@ const (
 	LinkPost
 	// LinkListing is a car sale listing: photos plus the ad text.
 	LinkListing
+	// LinkShare is an instagram.com/share/… URL. It redirects to a reel or a post.
+	LinkShare
 )
 
 type Source string
@@ -51,6 +53,18 @@ var linkPatterns = []linkPattern{
 				Source: SourceInstagram,
 				ID:     m[2],
 				URL:    fmt.Sprintf("https://www.instagram.com/%s/%s/", path, m[2]),
+			}
+		},
+	},
+	{
+		// https://www.instagram.com/share/_q9YFvpen redirects to a reel or a post.
+		re: regexp.MustCompile(`(?i)\b(?:https?://)?(?:www\.|m\.)?instagram\.com/share/([A-Za-z0-9_-]+)`),
+		parse: func(m []string) Link {
+			return Link{
+				Kind:   LinkShare,
+				Source: SourceInstagram,
+				ID:     m[1],
+				URL:    "https://www.instagram.com/share/" + m[1],
 			}
 		},
 	},

@@ -34,6 +34,18 @@ func TestFindLink(t *testing.T) {
 			ok:   true,
 		},
 		{
+			name: "share link",
+			text: "глянь https://www.instagram.com/share/_q9YFvpen",
+			want: Link{Kind: LinkShare, Source: SourceInstagram, ID: "_q9YFvpen", URL: "https://www.instagram.com/share/_q9YFvpen"},
+			ok:   true,
+		},
+		{
+			name: "share link with slash and query",
+			text: "https://instagram.com/share/_q9YFvpen/?igsh=abc",
+			want: Link{Kind: LinkShare, Source: SourceInstagram, ID: "_q9YFvpen", URL: "https://www.instagram.com/share/_q9YFvpen"},
+			ok:   true,
+		},
+		{
 			name: "auto.ru",
 			text: "глянь https://auto.ru/cars/used/sale/audi/s4/1133503750-ef26872f/",
 			want: Link{Kind: LinkListing, Source: SourceAutoRu, ID: "1133503750-ef26872f", URL: "https://auto.ru/cars/used/sale/audi/s4/1133503750-ef26872f/"},
@@ -131,6 +143,7 @@ func TestFindLink(t *testing.T) {
 func TestSplitLinkComment(t *testing.T) {
 	tests := []struct{ text, want string }{
 		{"https://www.instagram.com/reel/Dd4BAPNsnje/", ""},
+		{"вот https://www.instagram.com/share/_q9YFvpen/?igsh=abc смотри", "вот смотри"},
 		{"смотри https://www.avito.ru/lipetsk/avtomobili/skoda_superb_2017_8318356809?utm_source=soc_sharing", "смотри"},
 		{"зацени  auto.ru/cars/used/sale/audi/s4/1133503750-ef26872f/?from=share \n недорого", "зацени недорого"},
 	}

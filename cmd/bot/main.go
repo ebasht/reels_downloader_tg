@@ -55,6 +55,7 @@ func main() {
 		instagram.NewReelDownloader(cfg.DownloadTimeout, cfg.MaxVideoDuration),
 		instagram.NewPostFetcher(cfg.PostFetchTimeout),
 		listing.NewFetcher(cfg.PostFetchTimeout),
+		instagram.NewShareResolver(cfg.PostFetchTimeout),
 		postgres.NewDownloadRepository(pool),
 	)
 

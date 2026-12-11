@@ -158,6 +158,15 @@ func (h *Handler) handleMessage(ctx context.Context, msg *tgbotapi.Message) {
 }
 
 func (h *Handler) processLink(ctx context.Context, msg *tgbotapi.Message, link domain.Link, comment string) {
+	resolved, err := h.media.Resolve(ctx, link)
+	if err != nil {
+		log.Printf("resolve %s: %v", link.URL, err)
+		return
+	}
+	if resolved.URL != link.URL {
+		log.Printf("resolved %s -> %s", link.URL, resolved.URL)
+	}
+	link = resolved
 	log.Printf("link in chat %d: %s", msg.Chat.ID, link.URL)
 
 	// The original is deleted after delivery, so the answer must not reply to it.
